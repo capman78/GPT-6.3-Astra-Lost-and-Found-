@@ -1,0 +1,28 @@
+# Local audio, renders and private packages
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.m4a
+*.aac
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.zip
+*.7z
+*.rar
+/outputs/
+/work/cover[0-9]*.png
+/work/s[0-9]*.png
+/work/reel.jpg
+
+# Local environment
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+Thumbs.db
+.DS_Store
+

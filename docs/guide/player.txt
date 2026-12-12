@@ -1,0 +1,33 @@
+<dialog id="player"><div class="between"><b id="label"></b><button id="closePlayer">关闭　×</button></div>
+<video id="film" controls playsinline preload="none"></video><div id="warning" class="missing" hidden>公开版未附视频。请先渲染，或选择本机成片进行分镜跳转。<br><input id="local" type="file" accept="video/mp4"></div>
+<div class="between"><button id="prev">上一段</button><select id="scene" aria-label="选择镜头"></select><button id="next">下一段</button><select id="size" aria-label="切换清晰度"><option value="0">1080p</option><option value="1">4K</option><option value="2" selected>1080p 无声</option><option value="3">4K 无声</option></select></div></dialog>
+<script>
+const shots=INSERT_SCENES, files=['../outputs/ASTRA - Lost and Found.mp4','../outputs/ASTRA - Lost and Found - 4K60.mp4','../outputs/ASTRA - Lost and Found - Silent.mp4','../outputs/ASTRA - Lost and Found - 4K60 - Silent.mp4'];
+const by=id=>document.getElementById(id), dialog=by('player'), film=by('film'), list=by('scene'),size=by('size');
+let current=0,pending=-1,src='',tmp='',autoPlay=true;
+shots.forEach((s,i)=>list.add(new Option(s.show+'　'+s.title,i)));
+function active(n){
+ current=n;list.value=n;by('label').textContent=String(n+1).padStart(2,'0')+'　'+shots[n].title;
+ by('next').disabled=n===23;by('prev').disabled=n===0;
+}
+function playback(){
+ if(pending<0||film.readyState<1||!dialog.open)return;
+ film.currentTime=pending;pending=-1;
+ if(autoPlay)film.play().catch(()=>{});
+}
+function openAt(n,pos=shots[n].t,shouldPlay=true,url=files[+size.value]){
+ if(!dialog.open)dialog.showModal();active(n);by('warning').hidden=true;
+ pending=pos;autoPlay=shouldPlay;
+ if(src!==url||film.error){src=url;film.src=url;film.load()}else playback()
+}
+film.addEventListener('loadedmetadata',playback);
+film.addEventListener('timeupdate',()=>{if(pending>=0||film.seeking)return;
+ let n=0;while(n<23&&shots[n+1].t<=film.currentTime+.0001)n++;if(n!==current)active(n)});
+film.addEventListener('error',()=>{if(dialog.open)by('warning').hidden=false});
+by('local').onchange=e=>{let f=e.target.files[0];if(!f)return;if(tmp)URL.revokeObjectURL(tmp);tmp=URL.createObjectURL(f);files[+size.value]=tmp;openAt(current)};
+list.onchange=()=>openAt(+list.value);size.onchange=()=>openAt(current,film.currentTime||shots[current].t,!film.paused||!!film.error);
+by('prev').onclick=()=>openAt(Math.max(0,current-1));by('next').onclick=()=>openAt(Math.min(23,current+1));
+dialog.addEventListener('close',()=>{film.pause();pending=-1});
+by('closePlayer').onclick=()=>dialog.close();
+document.querySelectorAll('[data-jump]').forEach(el=>el.onclick=()=>openAt(+el.dataset.jump));
+</script></body></html>
